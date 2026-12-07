@@ -1,0 +1,20 @@
+export type WorkshopStatus = "received" | "diagnosing" | "awaiting_approval" | "approved" | "in_progress" | "waiting_parts" | "quality_check" | "ready" | "delivered" | "cancelled";
+export type QuoteStatus = "draft" | "sent" | "partially_approved" | "approved" | "rejected" | "expired" | "superseded";
+
+export type WorkshopOrder = {
+  id: string; code: string; status: WorkshopStatus; customer_concern: string; diagnosis: string | null;
+  mileage: number; fuel_level: string | null; visual_condition: string | null; promised_at: string | null; received_at: string;
+  vehicle: { id: string; plate: string; make: string; model: string; model_year: number | null };
+  client: { id: string; name: string; phone: string | null } | null;
+  technician: { id: string; full_name: string } | null;
+};
+
+export type WorkshopQuote = {
+  id: string; code: string; status: QuoteStatus; valid_until: string | null; notes: string | null; workshop_order_id: string;
+  order: { code: string; vehicle: { plate: string; make: string; model: string }; client: { name: string } | null };
+  items: { id: string; item_type: string; description: string; quantity: number; unit_price: number; decision: string }[];
+};
+
+export type WorkshopVehicle = { id: string; plate: string; make: string; model: string; model_year: number | null; current_mileage: number; client: { name: string } | null };
+
+export type WorkshopData = { orders: WorkshopOrder[]; quotes: WorkshopQuote[]; vehicles: WorkshopVehicle[]; technicians: { id: string; full_name: string }[] };

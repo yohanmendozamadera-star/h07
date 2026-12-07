@@ -1,0 +1,15 @@
+import { createClient } from "@/lib/supabase/server";
+import type { WorkshopData, WorkshopOrder, WorkshopQuote, WorkshopVehicle } from "./types";
+
+export async function getWorkshopData(): Promise<WorkshopData> {
+  const supabase = await createClient();
+  const [orders, quotes, vehicles, technicians] = await Promise.all([
+    supabase.from("workshop_orders").select("id, code, status, customer_concern, diagnosis, mileage, fuel_level, visual_condition, promised_at, received_at, vehicle:vehicles!workshop_orders_empresa_id_vehicle_id_fkey(id, plate, make, model, model_year), client:clients!workshop_orders_empresa_client_fkey(id, name, phone), technician:profiles!workshop_orders_empresa_technician_fkey(id, full_name)").order("created_at", { ascending: false }).limit(100),
+    supabase.from("workshop_quotes").select("id, code, status, valid_until, notes, workshop_order_id, order:workshop_orders!workshop_quotes_empresa_id_workshop_order_id_fkey(code, vehicle:vehicles!workshop_orders_empresa_id_vehicle_id_fkey(plate, make, model), client:clients(name)), items:workshop_quote_items(id, item_type, description, quantity, unit_price, decision)").order("created_at", { ascending: false }).limit(100),
+    supabase.from("vehicles").select("id, plate, make, model, model_year, current_mileage, client:clients!vehicles_empresa_client_fkey(name)").order("updated_at", { ascending: false }).limit(100),
+    supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name"),
+  ]);
+  const error = orders.error ?? quotes.error ?? vehicles.error ?? technicians.error;
+  if (error) throw new Error(error.message);
+  return { orders: (orders.data ?? []) as unknown as WorkshopOrder[], quotes: (quotes.data ?? []) as unknown as WorkshopQuote[], vehicles: (vehicles.data ?? []) as unknown as WorkshopVehicle[], technicians: technicians.data ?? [] };
+}

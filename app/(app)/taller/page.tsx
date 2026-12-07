@@ -1,6 +1,7 @@
 import { getCurrentUser, can } from "@/lib/permissions";
 import { ModulePlaceholder } from "@/components/layout/module-placeholder";
-import { WorkshopPreview } from "@/components/taller/workshop-preview";
+import { WorkshopClient } from "@/components/taller/workshop-client";
+import { getWorkshopData } from "@/lib/taller/queries";
 
 export default async function TallerPage() {
   const user = await getCurrentUser();
@@ -10,5 +11,6 @@ export default async function TallerPage() {
     return <ModulePlaceholder title="Taller" description="No tienes permiso para ver este módulo." denied />;
   }
 
-  return <WorkshopPreview userName={user!.fullName} />;
+  const data = await getWorkshopData();
+  return <WorkshopClient data={data} userName={user!.fullName} canEdit={can(permissions, "pedidos.edit")} />;
 }
