@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { quoteSchema, receptionSchema } from "@/lib/validations/workshop";
 import type { QuoteStatus, WorkshopStatus } from "@/lib/taller/types";
 import { sendEmail } from "@/lib/email/resend";
+import { getModuleAccess } from "@/lib/modules/access";
 
 export type WorkshopActionResult = { success: true } | { success: false; message: string };
 const fail = (message: string): WorkshopActionResult => ({ success: false, message });
@@ -13,6 +14,7 @@ const code = (prefix: string) => `${prefix}-${new Date().toISOString().slice(2,1
 
 export async function receiveVehicleAction(input: unknown): Promise<WorkshopActionResult> {
   const user = await getCurrentUser(); if (!user || !can(user.permissions, "pedidos.create")) return fail("No tienes permiso para recibir vehículos.");
+  const access=await getModuleAccess(user.empresaId,"taller");if(!access.enabled)return fail("El módulo Taller está desactivado.");if(access.blocked)return fail("No se pueden recibir vehículos mientras exista una factura vencida.");
   const parsed = receptionSchema.safeParse(input); if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Datos inválidos.");
   const data = parsed.data; const supabase = await createClient(); const plate = data.plate.replace(/\s+/g, "").toUpperCase();
   let clientId: string;
@@ -40,6 +42,7 @@ export async function updateWorkshopStatusAction(id:string,status:WorkshopStatus
 
 export async function createQuoteAction(input:unknown):Promise<WorkshopActionResult>{
   const user=await getCurrentUser();if(!user||!can(user.permissions,"pedidos.create"))return fail("No tienes permiso para crear cotizaciones.");
+  const access=await getModuleAccess(user.empresaId,"taller");if(!access.enabled)return fail("El módulo Taller está desactivado.");if(access.blocked)return fail("No se pueden crear cotizaciones mientras exista una factura vencida.");
   const parsed=quoteSchema.safeParse(input);if(!parsed.success)return fail(parsed.error.issues[0]?.message??"Datos inválidos."); const supabase=await createClient();
   const quote=await supabase.from("workshop_quotes").insert({empresa_id:user.empresaId,workshop_order_id:parsed.data.workshopOrderId,code:code("COT"),valid_until:parsed.data.validUntil||null,notes:parsed.data.notes||null,created_by:user.userId,updated_by:user.userId}).select("id").single();if(quote.error)return fail(quote.error.message);
   const items=await supabase.from("workshop_quote_items").insert(parsed.data.items.map(i=>({empresa_id:user.empresaId,quote_id:quote.data.id,item_type:i.itemType,description:i.description,quantity:i.quantity,unit_price:i.unitPrice,created_by:user.userId})));if(items.error)return fail(items.error.message);

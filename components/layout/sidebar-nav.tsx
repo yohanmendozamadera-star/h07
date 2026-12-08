@@ -10,17 +10,19 @@ import { NAV_ITEMS } from "@/lib/nav-items";
 export function SidebarNav({
   permissions,
   hasActivePlan,
+  enabledModules,
   collapsed = false,
   onNavigate,
 }: {
   permissions: string[];
   hasActivePlan: boolean;
+  enabledModules: { taller: boolean; parqueadero: boolean };
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const items = NAV_ITEMS.filter(
-    (item) => permissions.includes(item.permission) && (!item.requiresActivePlan || hasActivePlan),
+    (item) => permissions.includes(item.permission) && (!item.requiresActivePlan || hasActivePlan) && (!item.module || enabledModules[item.module]),
   );
 
   const [expanded, setExpanded] = useState<Set<string>>(() => {
@@ -122,3 +124,4 @@ export function SidebarNav({
     </nav>
   );
 }
+

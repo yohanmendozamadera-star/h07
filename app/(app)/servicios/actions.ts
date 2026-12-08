@@ -39,6 +39,7 @@ export async function createCatalogItem(input: unknown): Promise<ActionResult> {
   if (error) return { success: false, message: error.message };
 
   revalidatePath("/servicios");
+  revalidatePath("/parqueadero");
   return { success: true };
 }
 
@@ -244,3 +245,4 @@ export async function importCatalogItemsAction(formData: FormData): Promise<Impo
   revalidatePath("/servicios");
   return { success: true, imported: rows.length, skipped };
 }
+

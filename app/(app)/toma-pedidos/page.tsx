@@ -44,9 +44,8 @@ export default async function TomaPedidosPage() {
   const enabledChannels: PedidoItemChannel[] = [
     ...(canViewPedidos && settings?.lavanderia_enabled ? (["lavanderia"] as const) : []),
     ...(canViewPedidos && settings?.inventario_enabled ? (["productos"] as const) : []),
-    ...(canViewPedidos && settings?.taller_enabled ? (["taller"] as const) : []),
   ];
-  const parqueaderoEnabled = canViewParqueadero && Boolean(settings?.parqueadero_enabled);
+  const parqueaderoEnabled = false;
 
   const activeItems = items.filter((item) => item.is_active);
   const activeRates = rates.filter((rate) => rate.is_active);
@@ -93,3 +92,4 @@ export default async function TomaPedidosPage() {
     </div>
   );
 }
+

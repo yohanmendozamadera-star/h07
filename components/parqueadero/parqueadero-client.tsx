@@ -23,7 +23,7 @@ import { calculateParkingCharge } from "@/lib/parqueadero/tariff";
 import { PAYMENT_METHODS } from "@/lib/pedidos/types";
 import { useLocale } from "@/lib/locale/locale-context";
 import { printEntryTicket } from "@/lib/parqueadero/print-ticket";
-import { registrarEntradaParqueadero, registrarSalidaParqueadero } from "@/app/(app)/toma-pedidos/actions";
+import { registrarEntradaParqueadero, registrarSalidaParqueadero } from "@/app/(app)/parqueadero/actions";
 
 function formatElapsed(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -140,6 +140,7 @@ export function ParqueaderoClient({
   graceMinutes,
   printerIp,
   businessName,
+  allowEntries=true,
 }: {
   rates: ParkingRate[];
   openMovements: OpenMovement[];
@@ -147,6 +148,7 @@ export function ParqueaderoClient({
   graceMinutes: number;
   printerIp: string | null;
   businessName: string;
+  allowEntries?: boolean;
 }) {
   const router = useRouter();
   const { formatCurrency, countryCode } = useLocale();
@@ -212,7 +214,7 @@ export function ParqueaderoClient({
 
   return (
     <div className="space-y-4">
-      <Card>
+      {allowEntries&&<Card>
         <CardHeader>
           <CardTitle className="text-lg">Registrar entrada</CardTitle>
         </CardHeader>
@@ -263,7 +265,7 @@ export function ParqueaderoClient({
             </Button>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader>
@@ -282,3 +284,4 @@ export function ParqueaderoClient({
     </div>
   );
 }
+

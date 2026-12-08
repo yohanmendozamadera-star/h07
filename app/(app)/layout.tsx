@@ -5,6 +5,7 @@ import { getCompanyOnboardingStatus } from "@/lib/companies/queries";
 import { hasActivePlan } from "@/lib/planes/queries";
 import { AppShell } from "@/components/layout/app-shell";
 import { LocaleProvider } from "@/lib/locale/locale-context";
+import { getCompanySettings } from "@/lib/configuraciones/queries";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -25,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // plataforma (dos mecanismos separados a propósito, ver getPlatformAdmin).
   // Esto solo decide si se muestra el enlace de acceso; el guard real vive en
   // app/(platform)/panel-plataforma/layout.tsx.
-  const [platformAdmin, planActive] = await Promise.all([getPlatformAdmin(), hasActivePlan(user.empresaId)]);
+  const [platformAdmin, planActive, settings] = await Promise.all([getPlatformAdmin(), hasActivePlan(user.empresaId), getCompanySettings(user.empresaId)]);
 
   return (
     <LocaleProvider countryCode={user.countryCode}>
@@ -36,9 +37,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         permissions={user.permissions}
         isPlatformAdmin={Boolean(platformAdmin)}
         hasActivePlan={planActive}
+        enabledModules={{ taller: Boolean(settings?.taller_enabled), parqueadero: Boolean(settings?.parqueadero_enabled) }}
       >
         {children}
       </AppShell>
     </LocaleProvider>
   );
 }
+

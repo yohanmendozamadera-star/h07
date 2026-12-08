@@ -13,6 +13,7 @@ export function AppShell({
   permissions,
   isPlatformAdmin,
   hasActivePlan,
+  enabledModules,
   children,
 }: {
   fullName: string;
@@ -21,6 +22,7 @@ export function AppShell({
   permissions: string[];
   isPlatformAdmin: boolean;
   hasActivePlan: boolean;
+  enabledModules: { taller: boolean; parqueadero: boolean };
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -42,7 +44,7 @@ export function AppShell({
             {!collapsed && <div><div className="text-xl font-bold tracking-[0.08em] text-white">H07</div><div className="text-[10px] uppercase tracking-[0.18em] text-cyan-300">Gestión inteligente</div></div>}
           </div>
         </div>
-        <SidebarNav permissions={permissions} hasActivePlan={hasActivePlan} collapsed={collapsed} />
+        <SidebarNav permissions={permissions} hasActivePlan={hasActivePlan} enabledModules={enabledModules} collapsed={collapsed} />
       </aside>
 
       {mobileOpen && (
@@ -61,6 +63,7 @@ export function AppShell({
             <SidebarNav
               permissions={permissions}
               hasActivePlan={hasActivePlan}
+              enabledModules={enabledModules}
               onNavigate={() => setMobileOpen(false)}
             />
           </div>
@@ -82,3 +85,4 @@ export function AppShell({
     </div>
   );
 }
+

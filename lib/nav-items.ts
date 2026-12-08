@@ -26,6 +26,7 @@ export type NavItem = {
   // únicamente Pedidos Históricos, cuyo historial completo es beneficio de
   // los planes pagos.
   requiresActivePlan?: boolean;
+  module?: "taller" | "parqueadero";
   // Sub-enlaces que se muestran anidados/expandibles bajo este ítem (mismo
   // patrón que "Operación" bajo "Dashboard" en el proyecto Quick).
   children?: NavChild[];
@@ -34,7 +35,8 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "reportes.view" },
   { href: "/toma-pedidos", label: "Toma Pedidos", icon: ClipboardList, permission: "pedidos.view" },
-  { href: "/taller", label: "Taller", icon: Wrench, permission: "pedidos.view" },
+  { href: "/taller", label: "Taller", icon: Wrench, permission: "pedidos.view", module: "taller" },
+  { href: "/parqueadero", label: "Parqueadero", icon: CreditCard, permission: "parqueadero.view", module: "parqueadero" },
   {
     href: "/pedidos-historicos",
     label: "Pedidos Históricos",
@@ -66,3 +68,4 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/planes", label: "Planes", icon: CreditCard, permission: "planes.view" },
   { href: "/auditoria", label: "Auditoría", icon: ScrollText, permission: "auditoria.view" },
 ];
+
