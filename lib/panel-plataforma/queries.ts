@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { CompanyRow, PlatformInvoiceRow, PlatformPaymentRow, PlatformBanner, PlatformConfig, PaymentLinkRow } from "@/lib/panel-plataforma/types";
 
 type CompanyBase = { id: string; name: string; status: string; owner_user_id: string };
-type SubscriptionBase = { empresa_id: string; status: string; plan: { code: string; name: string } | null };
+type SubscriptionBase = { empresa_id: string; status: string; custom_price_cop:number|null; plan: { code: string; name: string } | null };
 type OwnerProfile = { id: string; full_name: string; email: string };
 
 // companies.owner_user_id apunta a auth.users, no a profiles — no existe una
@@ -24,7 +24,7 @@ export const getAllCompanies = cache(async (): Promise<CompanyRow[]> => {
   const [subsRes, ownersRes] = await Promise.all([
     supabase
       .from("company_subscriptions")
-      .select("empresa_id, status, plan:plans(code, name)")
+      .select("empresa_id, status, custom_price_cop, plan:plans(code, name)")
       .eq("status", "active")
       .returns<SubscriptionBase[]>(),
     ownerIds.length > 0
