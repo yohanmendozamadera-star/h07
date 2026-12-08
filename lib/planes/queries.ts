@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { CurrentSubscription, InvoiceRow, PaymentRow, PlanRow, PlanAddonRow } from "@/lib/planes/types";
+import { getPlatformAdmin } from "@/lib/permissions/platform";
 
 export const getCurrentSubscription = cache(async (): Promise<CurrentSubscription | null> => {
   const supabase = await createClient();
@@ -37,6 +38,7 @@ export const getPayments = cache(async (): Promise<PaymentRow[]> => {
 });
 
 export const hasActivePlan = cache(async (empresaId: string): Promise<boolean> => {
+  if(await getPlatformAdmin())return true;
   const supabase = await createClient();
   const { data } = await supabase.rpc("has_active_plan", { p_empresa_id: empresaId });
   return Boolean(data);
