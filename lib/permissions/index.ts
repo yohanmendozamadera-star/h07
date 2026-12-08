@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_COUNTRY, type CountryCode } from "@/lib/locale/countries";
+import { getPlatformAdmin } from "@/lib/permissions/platform";
 
 export type PermissionCode = string;
 
@@ -55,9 +56,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   if (!data || !data.is_active || !data.role) return null;
 
+  const platformAdmin = await getPlatformAdmin();
   const permissions = data.role.role_permissions
     .map((rp) => rp.permission?.code)
     .filter((code): code is string => Boolean(code));
+
+  if (platformAdmin) permissions.push("*");
 
   return {
     userId,
@@ -73,5 +77,5 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 });
 
 export function can(permissions: PermissionCode[], code: PermissionCode) {
-  return permissions.includes(code);
+  return permissions.includes("*") || permissions.includes(code);
 }
