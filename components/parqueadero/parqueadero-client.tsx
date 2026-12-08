@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -92,6 +92,9 @@ function MovementRow({ movement, graceMinutes }: { movement: OpenMovement; grace
 
       <div className="flex items-center gap-3">
         <span className="text-sm font-semibold">{formatCurrency(amount)}</span>
+        <Button asChild type="button" size="sm" variant="outline">
+          <a href={`/parqueadero/${movement.id}/volante`} target="_blank" rel="noreferrer"><Download /> Volante</a>
+        </Button>
 
         <Dialog open={dialogOpen} onOpenChange={(v) => { setDialogOpen(v); if (v) setPaymentMethod(""); }}>
           <DialogTrigger render={<Button type="button" size="sm" />}>Registrar salida</DialogTrigger>
@@ -154,6 +157,7 @@ export function ParqueaderoClient({
   const { formatCurrency, countryCode } = useLocale();
   const [plate, setPlate] = useState("");
   const [clientId, setClientId] = useState("");
+  const [clientSearch, setClientSearch] = useState("");
   const [parkingRateId, setParkingRateId] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -188,6 +192,7 @@ export function ParqueaderoClient({
     }
 
     toast.success("Entrada registrada");
+    window.open(`/parqueadero/${result.movementId}/volante`, "_blank", "noopener,noreferrer");
 
     if (printerIp) {
       const rateName = rates.find((rate) => rate.id === parkingRateId)?.name ?? "";
@@ -200,6 +205,7 @@ export function ParqueaderoClient({
 
     setPlate("");
     setClientId("");
+    setClientSearch("");
     setParkingRateId("");
     router.refresh();
   };
@@ -225,7 +231,8 @@ export function ParqueaderoClient({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="clientId">Cliente</Label>
+            <Label htmlFor="clientSearch">Cliente <span className="text-muted-foreground">(opcional)</span></Label>
+            <Input id="clientSearch" value={clientSearch} onChange={(e) => setClientSearch(e.target.value)} placeholder="Buscar nombre, celular o placa" />
             <select
               id="clientId"
               className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
@@ -233,12 +240,13 @@ export function ParqueaderoClient({
               onChange={(e) => setClientId(e.target.value)}
             >
               <option value="">Ocasional</option>
-              {clients.map((client) => (
+              {clients.filter((client) => !clientSearch.trim() || `${client.name} ${client.phone??""} ${client.plate??""}`.toLowerCase().includes(clientSearch.toLowerCase())).map((client) => (
                 <option key={client.id} value={client.id}>
                   {client.name}
                 </option>
               ))}
             </select>
+            <p className="text-xs text-muted-foreground">Úsalo para conservar el historial del cliente. Si no está registrado, déjalo como Ocasional.</p>
           </div>
 
           <div className="space-y-1.5">
@@ -284,4 +292,3 @@ export function ParqueaderoClient({
     </div>
   );
 }
-
