@@ -8,6 +8,7 @@ export type WorkshopOrder = {
   client: { id: string; name: string; phone: string | null; email: string | null } | null;
   technician: { id: string; full_name: string } | null;
   logs: { id:string; entry_type:string; description:string; quantity:number; unit_price:number; billable:boolean; performed_at:string; technician:{full_name:string}|null }[];
+  sale: { order_number:string; total_amount:number; payment_method:string|null } | null;
 };
 
 export type WorkshopQuote = {
