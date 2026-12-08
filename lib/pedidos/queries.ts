@@ -23,7 +23,7 @@ export const getRecentPedidos = cache(async (): Promise<OrderListItem[]> => {
 
   const { data } = await supabase
     .from("orders")
-    .select("id, order_number, client_name, plate, payment_method, total_amount, status, created_at")
+    .select("id, channel, order_number, client_name, plate, payment_method, total_amount, status, created_at")
     .in("channel", PEDIDO_CHANNELS)
     .is("deleted_at", null)
     .gte("created_at", recentCutoffIso())
@@ -44,7 +44,7 @@ export const getPedidosHistoricos = cache(
 
     const { data } = await supabase
       .from("orders")
-      .select("id, order_number, client_name, plate, payment_method, total_amount, status, created_at")
+      .select("id, channel, order_number, client_name, plate, payment_method, total_amount, status, created_at")
       .in("channel", PEDIDO_CHANNELS)
       .is("deleted_at", null)
       .gte("created_at", `${dateFrom}T00:00:00`)
@@ -96,3 +96,4 @@ export const getTallerFollowUps = cache(async (): Promise<TallerFollowUp[]> => {
       createdAt: row.order.created_at,
     }));
 });
+

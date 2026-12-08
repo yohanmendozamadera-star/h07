@@ -3,6 +3,7 @@ export type PedidoItemChannel = "lavanderia" | "productos" | "taller";
 
 export type OrderListItem = {
   id: string;
+  channel: OrderChannel;
   order_number: string;
   client_name: string | null;
   plate: string | null;
@@ -32,3 +33,4 @@ export type TallerFollowUp = {
   nextVisitDate: string;
   createdAt: string;
 };
+
