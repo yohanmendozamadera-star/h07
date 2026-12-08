@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getPlatformAdmin } from "@/lib/permissions/platform";
 
 export type OrderLockStatus = { blocked: boolean; dueDate: string; totalAmount: number } | { blocked: false };
 
@@ -7,6 +8,7 @@ export type OrderLockStatus = { blocked: boolean; dueDate: string; totalAmount: 
 // el resto de la app sigue funcionando con normalidad — decisión explícita
 // del negocio, no una suspensión total como antes.
 export const getOrderLockStatus = cache(async (empresaId: string): Promise<OrderLockStatus> => {
+  if(await getPlatformAdmin())return{blocked:false};
   const supabase = await createClient();
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 6);
