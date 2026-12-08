@@ -22,7 +22,7 @@ export function SidebarNav({
 }) {
   const pathname = usePathname();
   const items = NAV_ITEMS.filter(
-    (item) => permissions.includes(item.permission) && (!item.requiresActivePlan || hasActivePlan) && (!item.module || enabledModules[item.module]),
+    (item) => (permissions.includes("*") || permissions.includes(item.permission)) && (!item.requiresActivePlan || hasActivePlan) && (!item.module || enabledModules[item.module]),
   );
 
   const [expanded, setExpanded] = useState<Set<string>>(() => {
