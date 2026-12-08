@@ -41,6 +41,7 @@ export function CompaniesTable({ companies }: { companies: CompanyRow[] }) {
                   <th className="p-2 font-medium">Empresa</th>
                   <th className="p-2 font-medium">Propietario</th>
                   <th className="p-2 font-medium">Plan</th>
+                  <th className="p-2 font-medium">Tarifa mensual</th>
                   <th className="p-2 font-medium">Estado</th>
                   <th className="p-2 font-medium" />
                 </tr>
@@ -54,6 +55,7 @@ export function CompaniesTable({ companies }: { companies: CompanyRow[] }) {
                       <div className="text-xs text-muted-foreground">{company.owner?.email}</div>
                     </td>
                     <td className="p-2">{company.subscription?.plan?.name ?? "Free"}</td>
+                    <td className="p-2">{company.subscription?.custom_price_cop != null ? `$ ${Number(company.subscription.custom_price_cop).toLocaleString("es-CO")}` : "Precio general"}</td>
                     <td className="p-2">
                       <Button
                         variant="ghost"
@@ -67,7 +69,7 @@ export function CompaniesTable({ companies }: { companies: CompanyRow[] }) {
                       </Button>
                     </td>
                     <td className="p-2 text-right">
-                      <ChangePlanDialog empresaId={company.id} companyName={company.name} />
+                      <ChangePlanDialog empresaId={company.id} companyName={company.name} currentPrice={company.subscription?.custom_price_cop ?? null} />
                     </td>
                   </tr>
                 ))}
