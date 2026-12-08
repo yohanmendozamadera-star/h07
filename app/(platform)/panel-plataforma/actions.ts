@@ -38,6 +38,7 @@ export async function platformSetPlan(input: unknown): Promise<ActionResult> {
     p_empresa_id: parsed.data.empresaId,
     p_plan_code: parsed.data.planCode,
     p_addon_enabled: parsed.data.addonEnabled,
+    p_custom_price_cop: parsed.data.customPriceCop??null,
   });
 
   if (error) return { success: false, message: error.message };
