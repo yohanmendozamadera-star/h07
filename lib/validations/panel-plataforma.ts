@@ -38,6 +38,7 @@ export const platformSetPlanSchema = z.object({
   empresaId: z.string().uuid(),
   planCode: z.enum(["free", "h7"]),
   addonEnabled: z.boolean(),
+  customPriceCop:z.coerce.number().min(0).nullable().optional(),
 });
 
 export type PlatformSetPlanValues = z.input<typeof platformSetPlanSchema>;
