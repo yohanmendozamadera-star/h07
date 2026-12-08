@@ -188,8 +188,8 @@ export function OnboardingWizard({
         {step === 0 && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Vamos a activar los módulos de negocio que usas y a cargar tus primeros servicios y
-              precios, para que puedas empezar a tomar pedidos de inmediato.
+              Vamos a activar los módulos que usa tu empresa. Autolavado y Productos se gestionan en
+              Toma Pedidos; Taller y Parqueadero funcionan como módulos independientes con su propia operación.
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="country">País de tu negocio</Label>
@@ -219,6 +219,9 @@ export function OnboardingWizard({
 
         {step === 1 && (
           <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Activa solo lo que necesita la empresa. Taller y Parqueadero aparecerán como opciones separadas en el menú.
+            </p>
             {MODULE_TOGGLES.map(({ key, label }) => (
               <label key={key} className="flex items-center gap-3 rounded-md border p-3">
                 <Checkbox
@@ -244,8 +247,7 @@ export function OnboardingWizard({
         {step === 2 && (
           <div className="space-y-6">
             <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
-              Este paso es opcional: puedes omitirlo y agregar tus servicios y tarifas más adelante desde{" "}
-              <strong>Servicios</strong> (incluso puedes importarlos desde un Excel). Dale &quot;Continuar&quot;
+              Este paso es opcional: puedes cargar servicios de Autolavado, Productos y Taller, además de las tarifas de Parqueadero. También podrás hacerlo después desde cada módulo. Dale &quot;Continuar&quot;
               sin llenar nada si prefieres hacerlo después.
             </p>
             {activeChannels.map((channel) => (
