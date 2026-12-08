@@ -3,7 +3,7 @@ export type CompanyRow = {
   name: string;
   status: "active" | "suspended";
   owner: { full_name: string; email: string } | null;
-  subscription: { status: string; plan: { code: string; name: string } | null } | null;
+  subscription: { status: string; custom_price_cop:number|null; plan: { code: string; name: string } | null } | null;
 };
 
 export type PlatformInvoiceRow = {
