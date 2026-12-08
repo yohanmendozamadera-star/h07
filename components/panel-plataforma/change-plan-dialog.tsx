@@ -7,6 +7,7 @@ import { platformSetPlan } from "@/app/(platform)/panel-plataforma/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -17,10 +18,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export function ChangePlanDialog({ empresaId, companyName }: { empresaId: string; companyName: string }) {
+export function ChangePlanDialog({ empresaId, companyName, currentPrice }: { empresaId: string; companyName: string; currentPrice: number | null }) {
   const [open, setOpen] = useState(false);
   const [planCode, setPlanCode] = useState<"free" | "h7">("h7");
   const [addonEnabled, setAddonEnabled] = useState(false);
+  const [customPrice, setCustomPrice] = useState(currentPrice?.toString() ?? "");
   const [submitting, setSubmitting] = useState(false);
 
   const onOpenChange = (value: boolean) => {
@@ -28,12 +30,13 @@ export function ChangePlanDialog({ empresaId, companyName }: { empresaId: string
     if (value) {
       setPlanCode("h7");
       setAddonEnabled(false);
+      setCustomPrice(currentPrice?.toString() ?? "");
     }
   };
 
   const handleSubmit = async () => {
     setSubmitting(true);
-    const result = await platformSetPlan({ empresaId, planCode, addonEnabled });
+    const result = await platformSetPlan({ empresaId, planCode, addonEnabled, customPriceCop: planCode === "h7" && customPrice !== "" ? Number(customPrice) : null });
     setSubmitting(false);
 
     if (!result.success) {
@@ -69,10 +72,17 @@ export function ChangePlanDialog({ empresaId, companyName }: { empresaId: string
           </div>
 
           {planCode === "h7" && (
-            <label className="flex items-center gap-3 rounded-md border p-3">
-              <Checkbox checked={addonEnabled} onCheckedChange={(checked) => setAddonEnabled(checked)} />
-              <span className="text-sm font-medium">Complemento Automatizaciones</span>
-            </label>
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="customPrice">Tarifa mensual personalizada (COP)</Label>
+                <Input id="customPrice" type="number" min="0" step="1000" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} placeholder="Vacío = precio general del plan" />
+                <p className="text-xs text-muted-foreground">Esta tarifa se usará para las próximas facturas de esta empresa.</p>
+              </div>
+              <label className="flex items-center gap-3 rounded-md border p-3">
+                <Checkbox checked={addonEnabled} onCheckedChange={(checked) => setAddonEnabled(checked)} />
+                <span className="text-sm font-medium">Complemento Automatizaciones</span>
+              </label>
+            </>
           )}
         </div>
 
