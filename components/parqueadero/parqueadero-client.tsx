@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Download, Eye, Loader2, Printer, Search, UserRound } from "lucide-react";
@@ -165,6 +165,8 @@ export function ParqueaderoClient({
   const [clientSearch, setClientSearch] = useState("");
   const [clientDialogOpen,setClientDialogOpen]=useState(false);
   const [ticketId,setTicketId]=useState<string|null>(null);
+  const [parkedSearch,setParkedSearch]=useState("");
+  const filteredOpenMovements=useMemo(()=>{const query=parkedSearch.replace(/[^a-zA-Z0-9]/g,"").toUpperCase();return query?openMovements.filter(m=>m.plate.replace(/[^a-zA-Z0-9]/g,"").toUpperCase().includes(query)):openMovements},[openMovements,parkedSearch]);
   const [parkingRateId, setParkingRateId] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -272,14 +274,17 @@ export function ParqueaderoClient({
       <TicketDialog movementId={ticketId} open={Boolean(ticketId)} onOpenChange={open=>{if(!open)setTicketId(null)}}/>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Vehículos estacionados</CardTitle>
+        <CardHeader className="gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><CardTitle className="text-lg">Vehículos estacionados</CardTitle><p className="mt-1 text-sm text-muted-foreground">{openMovements.length} vehículo{openMovements.length===1?"":"s"} dentro</p></div>
+          <div className="w-full space-y-1.5 sm:max-w-sm"><Label htmlFor="parkedSearch">Buscar vehículo para registrar salida</Label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input id="parkedSearch" autoComplete="off" className="pl-9 uppercase" value={parkedSearch} onChange={e=>setParkedSearch(e.target.value)} placeholder="Escribe la placa"/></div></div>
         </CardHeader>
         <CardContent className="space-y-2">
           {openMovements.length === 0 ? (
             <p className="text-sm text-muted-foreground">No hay vehículos estacionados en este momento.</p>
+          ) : filteredOpenMovements.length===0 ? (
+            <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">No se encontró ningún vehículo estacionado con esa placa.</p>
           ) : (
-            openMovements.map((movement) => (
+            filteredOpenMovements.map((movement) => (
               <MovementRow key={movement.id} movement={movement} graceMinutes={graceMinutes} />
             ))
           )}
