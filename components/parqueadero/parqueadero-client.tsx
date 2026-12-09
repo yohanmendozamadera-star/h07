@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Eye, Loader2, Printer, Search, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +31,11 @@ function formatElapsed(minutes: number) {
   return hours > 0 ? `${hours} h ${mins} min` : `${mins} min`;
 }
 
+function TicketDialog({movementId,open,onOpenChange}:{movementId:string|null;open:boolean;onOpenChange:(value:boolean)=>void}) {
+  const url=movementId?`/parqueadero/${movementId}/volante`:"";
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="grid h-[90vh] max-w-4xl grid-rows-[auto_1fr_auto]"><DialogHeader><DialogTitle>Volante de ingreso</DialogTitle><DialogDescription>Puedes imprimirlo, descargarlo o cerrarlo sin salir del parqueadero.</DialogDescription></DialogHeader>{url&&<iframe id={`ticket-${movementId}`} title="Volante de ingreso" src={url} className="min-h-0 size-full rounded-md border"/>}<DialogFooter><Button type="button" variant="outline" onClick={()=>{const frame=document.getElementById(`ticket-${movementId}`) as HTMLIFrameElement|null;frame?.contentWindow?.print()}}><Printer/>Imprimir</Button><Button asChild type="button" variant="outline"><a href={`${url}?download=1`}><Download/>Descargar</a></Button><Button type="button" onClick={()=>onOpenChange(false)}>Cerrar</Button></DialogFooter></DialogContent></Dialog>
+}
+
 function MovementRow({ movement, graceMinutes }: { movement: OpenMovement; graceMinutes: number }) {
   const router = useRouter();
   const { formatCurrency } = useLocale();
@@ -38,6 +43,7 @@ function MovementRow({ movement, graceMinutes }: { movement: OpenMovement; grace
   const [dialogOpen, setDialogOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [ticketOpen,setTicketOpen]=useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 30_000);
@@ -92,9 +98,8 @@ function MovementRow({ movement, graceMinutes }: { movement: OpenMovement; grace
 
       <div className="flex items-center gap-3">
         <span className="text-sm font-semibold">{formatCurrency(amount)}</span>
-        <Button asChild type="button" size="sm" variant="outline">
-          <a href={`/parqueadero/${movement.id}/volante`} target="_blank" rel="noreferrer"><Download /> Volante</a>
-        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={()=>setTicketOpen(true)}><Eye /> Volante</Button>
+        <TicketDialog movementId={movement.id} open={ticketOpen} onOpenChange={setTicketOpen}/>
 
         <Dialog open={dialogOpen} onOpenChange={(v) => { setDialogOpen(v); if (v) setPaymentMethod(""); }}>
           <DialogTrigger render={<Button type="button" size="sm" />}>Registrar salida</DialogTrigger>
@@ -158,6 +163,8 @@ export function ParqueaderoClient({
   const [plate, setPlate] = useState("");
   const [clientId, setClientId] = useState("");
   const [clientSearch, setClientSearch] = useState("");
+  const [clientDialogOpen,setClientDialogOpen]=useState(false);
+  const [ticketId,setTicketId]=useState<string|null>(null);
   const [parkingRateId, setParkingRateId] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -192,7 +199,7 @@ export function ParqueaderoClient({
     }
 
     toast.success("Entrada registrada");
-    window.open(`/parqueadero/${result.movementId}/volante`, "_blank", "noopener,noreferrer");
+    setTicketId(result.movementId);
 
     if (printerIp) {
       const rateName = rates.find((rate) => rate.id === parkingRateId)?.name ?? "";
@@ -231,22 +238,10 @@ export function ParqueaderoClient({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="clientSearch">Cliente <span className="text-muted-foreground">(opcional)</span></Label>
-            <Input id="clientSearch" value={clientSearch} onChange={(e) => setClientSearch(e.target.value)} placeholder="Buscar nombre, celular o placa" />
-            <select
-              id="clientId"
-              className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-            >
-              <option value="">Ocasional</option>
-              {clients.filter((client) => !clientSearch.trim() || `${client.name} ${client.phone??""} ${client.plate??""}`.toLowerCase().includes(clientSearch.toLowerCase())).map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-muted-foreground">Úsalo para conservar el historial del cliente. Si no está registrado, déjalo como Ocasional.</p>
+            <Label>Cliente <span className="text-muted-foreground">(opcional)</span></Label>
+            <Button type="button" variant="outline" className="w-full justify-start font-normal" onClick={()=>setClientDialogOpen(true)}><UserRound/>{clients.find(c=>c.id===clientId)?.name??"Cliente ocasional"}</Button>
+            <p className="text-xs text-muted-foreground">Solo selecciónalo si deseas guardar el ingreso en su historial.</p>
+            <Dialog open={clientDialogOpen} onOpenChange={setClientDialogOpen}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Seleccionar cliente</DialogTitle><DialogDescription>Busca por nombre, celular o placa. También puedes registrar el vehículo como ocasional.</DialogDescription></DialogHeader><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input autoFocus className="pl-9" value={clientSearch} onChange={e=>setClientSearch(e.target.value)} placeholder="Buscar cliente"/></div><div className="max-h-72 space-y-1 overflow-y-auto"><Button type="button" variant={!clientId?"secondary":"ghost"} className="w-full justify-start" onClick={()=>{setClientId("");setClientDialogOpen(false)}}>Cliente ocasional</Button>{clients.filter(c=>!clientSearch.trim()||`${c.name} ${c.phone??""} ${c.plate??""}`.toLowerCase().includes(clientSearch.toLowerCase())).map(c=><Button key={c.id} type="button" variant={clientId===c.id?"secondary":"ghost"} className="h-auto w-full justify-start py-2 text-left" onClick={()=>{setClientId(c.id);setClientDialogOpen(false)}}><span><strong className="block">{c.name}</strong><small className="text-muted-foreground">{[c.phone,c.plate].filter(Boolean).join(" · ")||"Sin celular ni placa"}</small></span></Button>)}</div></DialogContent></Dialog>
           </div>
 
           <div className="space-y-1.5">
@@ -274,6 +269,7 @@ export function ParqueaderoClient({
           </div>
         </CardContent>
       </Card>}
+      <TicketDialog movementId={ticketId} open={Boolean(ticketId)} onOpenChange={open=>{if(!open)setTicketId(null)}}/>
 
       <Card>
         <CardHeader>
@@ -292,3 +288,4 @@ export function ParqueaderoClient({
     </div>
   );
 }
+
