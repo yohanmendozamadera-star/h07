@@ -103,6 +103,9 @@ export function SettingsForm({ settings }: { settings: CompanySettings }) {
               max={1440}
               {...register("parkingGraceMinutes")}
             />
+            <p className="text-xs text-muted-foreground">
+              Minutos de gabela antes de cobrar la siguiente fracción. Ejemplo: con 5 minutos, una permanencia de 1 h 05 min cobra solo 1 hora; desde 1 h 06 min cobra 2 horas.
+            </p>
             {errors.parkingGraceMinutes && (
               <p className="text-sm text-destructive">{errors.parkingGraceMinutes.message}</p>
             )}
@@ -180,3 +183,4 @@ export function SettingsForm({ settings }: { settings: CompanySettings }) {
     </Card>
   );
 }
+
