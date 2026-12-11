@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, Eye, Loader2, Printer, Search, UserRound } from "lucide-react";
+import { Download, Eye, Loader2, MessageCircle, Printer, Search, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,9 +31,13 @@ function formatElapsed(minutes: number) {
   return hours > 0 ? `${hours} h ${mins} min` : `${mins} min`;
 }
 
-function TicketDialog({movementId,open,onOpenChange}:{movementId:string|null;open:boolean;onOpenChange:(value:boolean)=>void}) {
+function rateVehicleIcon(rateName: string) {
+  return /moto|motocicleta/i.test(rateName) ? "🏍️" : "🚗";
+}
+
+function TicketDialog({movementId,open,onOpenChange,whatsappMessage}:{movementId:string|null;open:boolean;onOpenChange:(value:boolean)=>void;whatsappMessage?:string}) {
   const url=movementId?`/parqueadero/${movementId}/volante`:"";
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="grid h-[90vh] max-w-4xl grid-rows-[auto_1fr_auto]"><DialogHeader><DialogTitle>Volante de ingreso</DialogTitle><DialogDescription>Puedes imprimirlo, descargarlo o cerrarlo sin salir del parqueadero.</DialogDescription></DialogHeader>{url&&<iframe id={`ticket-${movementId}`} title="Volante de ingreso" src={url} className="min-h-0 size-full rounded-md border"/>}<DialogFooter><Button type="button" variant="outline" onClick={()=>{const frame=document.getElementById(`ticket-${movementId}`) as HTMLIFrameElement|null;frame?.contentWindow?.print()}}><Printer/>Imprimir</Button><Button asChild type="button" variant="outline"><a href={`${url}?download=1`}><Download/>Descargar</a></Button><Button type="button" onClick={()=>onOpenChange(false)}>Cerrar</Button></DialogFooter></DialogContent></Dialog>
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="grid h-[90vh] max-w-4xl grid-rows-[auto_1fr_auto]"><DialogHeader><DialogTitle>Comprobante de ingreso</DialogTitle><DialogDescription>Elige si deseas imprimir el volante o enviar los datos por WhatsApp.</DialogDescription></DialogHeader>{url&&<iframe id={`ticket-${movementId}`} title="Volante de ingreso" src={url} className="min-h-0 size-full rounded-md border"/>}<DialogFooter className="flex-col gap-2 sm:flex-row">{whatsappMessage&&<Button asChild type="button" className="bg-emerald-600 hover:bg-emerald-700"><a href={`https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noreferrer"><MessageCircle/>Enviar por WhatsApp</a></Button>}<Button type="button" variant="outline" onClick={()=>{const frame=document.getElementById(`ticket-${movementId}`) as HTMLIFrameElement|null;frame?.contentWindow?.print()}}><Printer/>Imprimir</Button><Button asChild type="button" variant="outline"><a href={`${url}?download=1`}><Download/>Descargar PDF</a></Button><Button type="button" onClick={()=>onOpenChange(false)}>Cerrar</Button></DialogFooter></DialogContent></Dialog>
 }
 
 function MovementRow({ movement, graceMinutes }: { movement: OpenMovement; graceMinutes: number }) {
@@ -165,10 +169,13 @@ export function ParqueaderoClient({
   const [clientSearch, setClientSearch] = useState("");
   const [clientDialogOpen,setClientDialogOpen]=useState(false);
   const [ticketId,setTicketId]=useState<string|null>(null);
+  const [ticketMessage,setTicketMessage]=useState("");
   const [parkedSearch,setParkedSearch]=useState("");
   const filteredOpenMovements=useMemo(()=>{const query=parkedSearch.replace(/[^a-zA-Z0-9]/g,"").toUpperCase();return query?openMovements.filter(m=>m.plate.replace(/[^a-zA-Z0-9]/g,"").toUpperCase().includes(query)):openMovements},[openMovements,parkedSearch]);
   const [parkingRateId, setParkingRateId] = useState("");
+  const [rateDialogOpen, setRateDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const selectedRate = rates.find((rate) => rate.id === parkingRateId);
 
   const handleEntrada = async () => {
     if (!plate.trim()) {
@@ -200,11 +207,27 @@ export function ParqueaderoClient({
       return;
     }
 
+    const rate = rates.find((item) => item.id === parkingRateId);
+    const entryAt = new Date(result.entryAt);
+    const normalizedPlate = plate.trim().toUpperCase();
+    const message = [
+      `🚘 *${businessName}*`,
+      "",
+      "✅ *Ingreso registrado*",
+      `🔖 *Placa:* ${normalizedPlate}`,
+      `📅 *Fecha:* ${entryAt.toLocaleDateString("es-CO")}`,
+      `🕐 *Hora de entrada:* ${entryAt.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`,
+      `🏷️ *Tarifa:* ${rate?.name ?? "Tarifa de parqueadero"}`,
+      `💰 *Valor:* ${rate ? formatCurrency(rate.amount) : "Por calcular"}`,
+      "",
+      "Conserva este mensaje para presentarlo al retirar el vehículo.",
+    ].join("\n");
     toast.success("Entrada registrada");
     setTicketId(result.movementId);
+    setTicketMessage(message);
 
     if (printerIp) {
-      const rateName = rates.find((rate) => rate.id === parkingRateId)?.name ?? "";
+      const rateName = rate?.name ?? "";
       printEntryTicket({ printerIp, businessName, plate, rateName, entryAt: new Date(), countryCode }).catch(() => {
         toast.error("No se pudo conectar con la impresora", {
           description: "Revisa que QZ Tray esté abierto y la impresora encendida.",
@@ -247,20 +270,46 @@ export function ParqueaderoClient({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="parkingRateId">Tarifa *</Label>
-            <select
-              id="parkingRateId"
-              className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
-              value={parkingRateId}
-              onChange={(e) => setParkingRateId(e.target.value)}
+            <Label>Tarifa *</Label>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full justify-start gap-3 px-3 font-normal"
+              onClick={() => setRateDialogOpen(true)}
             >
-              <option value="">Selecciona…</option>
-              {rates.map((rate) => (
-                <option key={rate.id} value={rate.id}>
-                  {rate.name} ({formatCurrency(rate.amount)})
-                </option>
-              ))}
-            </select>
+              <span className="text-xl" aria-hidden>{selectedRate ? rateVehicleIcon(selectedRate.name) : "🚘"}</span>
+              <span className="min-w-0 flex-1 truncate text-left">
+                {selectedRate ? `${selectedRate.name} · ${formatCurrency(selectedRate.amount)}` : "Selecciona una tarifa"}
+              </span>
+            </Button>
+            <Dialog open={rateDialogOpen} onOpenChange={setRateDialogOpen}>
+              <DialogContent className="max-w-sm">
+                <DialogHeader>
+                  <DialogTitle>Seleccionar tarifa</DialogTitle>
+                  <DialogDescription>Elige el tipo de vehículo que está ingresando.</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-2">
+                  {rates.map((rate) => (
+                    <Button
+                      key={rate.id}
+                      type="button"
+                      variant={parkingRateId === rate.id ? "secondary" : "outline"}
+                      className="h-auto justify-start gap-3 px-4 py-3 text-left"
+                      onClick={() => {
+                        setParkingRateId(rate.id);
+                        setRateDialogOpen(false);
+                      }}
+                    >
+                      <span className="text-2xl" aria-hidden>{rateVehicleIcon(rate.name)}</span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate">{rate.name}</strong>
+                        <small className="text-muted-foreground">{formatCurrency(rate.amount)}</small>
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
 
           <div className="flex items-end">
@@ -271,7 +320,7 @@ export function ParqueaderoClient({
           </div>
         </CardContent>
       </Card>}
-      <TicketDialog movementId={ticketId} open={Boolean(ticketId)} onOpenChange={open=>{if(!open)setTicketId(null)}}/>
+      <TicketDialog movementId={ticketId} open={Boolean(ticketId)} whatsappMessage={ticketMessage} onOpenChange={open=>{if(!open){setTicketId(null);setTicketMessage("")}}}/>
 
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-end sm:justify-between">
