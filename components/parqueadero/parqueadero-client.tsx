@@ -22,6 +22,7 @@ import type { ParkingRate, OpenMovement } from "@/lib/parqueadero/types";
 import { calculateParkingCharge } from "@/lib/parqueadero/tariff";
 import { PAYMENT_METHODS } from "@/lib/pedidos/types";
 import { useLocale } from "@/lib/locale/locale-context";
+import { COUNTRIES, type CountryCode } from "@/lib/locale/countries";
 import { printEntryTicket } from "@/lib/parqueadero/print-ticket";
 import { registrarEntradaParqueadero, registrarSalidaParqueadero } from "@/app/(app)/parqueadero/actions";
 
@@ -35,9 +36,11 @@ function rateVehicleIcon(rateName: string) {
   return /moto|motocicleta/i.test(rateName) ? "🏍️" : "🚗";
 }
 
-function TicketDialog({movementId,open,onOpenChange,whatsappMessage}:{movementId:string|null;open:boolean;onOpenChange:(value:boolean)=>void;whatsappMessage?:string}) {
+function TicketDialog({movementId,open,onOpenChange,whatsappMessage,defaultPhone="",countryCode}:{movementId:string|null;open:boolean;onOpenChange:(value:boolean)=>void;whatsappMessage?:string;defaultPhone?:string;countryCode?:CountryCode}) {
   const url=movementId?`/parqueadero/${movementId}/volante`:"";
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="grid h-[90vh] max-w-4xl grid-rows-[auto_1fr_auto]"><DialogHeader><DialogTitle>Comprobante de ingreso</DialogTitle><DialogDescription>Elige si deseas imprimir el volante o enviar los datos por WhatsApp.</DialogDescription></DialogHeader>{url&&<iframe id={`ticket-${movementId}`} title="Volante de ingreso" src={url} className="min-h-0 size-full rounded-md border"/>}<DialogFooter className="flex-col gap-2 sm:flex-row">{whatsappMessage&&<Button asChild type="button" className="bg-emerald-600 hover:bg-emerald-700"><a href={`https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noreferrer"><MessageCircle/>Enviar por WhatsApp</a></Button>}<Button type="button" variant="outline" onClick={()=>{const frame=document.getElementById(`ticket-${movementId}`) as HTMLIFrameElement|null;frame?.contentWindow?.print()}}><Printer/>Imprimir</Button><Button asChild type="button" variant="outline"><a href={`${url}?download=1`}><Download/>Descargar PDF</a></Button><Button type="button" onClick={()=>onOpenChange(false)}>Cerrar</Button></DialogFooter></DialogContent></Dialog>
+  const[phone,setPhone]=useState(defaultPhone);
+  const sendWhatsApp=()=>{if(!whatsappMessage||!countryCode)return;let digits=phone.replace(/\D/g,"").replace(/^0+/,"");const callingCode=COUNTRIES[countryCode].callingCode;if(!digits){toast.error("Escribe el número de WhatsApp");return}if(!digits.startsWith(callingCode))digits=`${callingCode}${digits}`;window.open(`https://wa.me/${digits}?text=${encodeURIComponent(whatsappMessage)}`,"_blank","noopener,noreferrer")};
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="grid h-[90vh] max-w-4xl grid-rows-[auto_1fr_auto]"><DialogHeader><DialogTitle>Comprobante de ingreso</DialogTitle><DialogDescription>Elige si deseas imprimir el volante o enviar los datos por WhatsApp.</DialogDescription></DialogHeader>{url&&<iframe id={`ticket-${movementId}`} title="Volante de ingreso" src={url} className="min-h-0 size-full rounded-md border"/>}<div className="space-y-3">{whatsappMessage&&countryCode&&<div className="rounded-lg border bg-emerald-50/50 p-3"><Label htmlFor={`whatsapp-${movementId}`}>Número de WhatsApp *</Label><div className="mt-1.5 flex gap-2"><div className="flex h-10 items-center rounded-md border bg-background px-3 text-sm text-muted-foreground">+{COUNTRIES[countryCode].callingCode}</div><Input id={`whatsapp-${movementId}`} type="tel" inputMode="tel" value={phone} onChange={event=>setPhone(event.target.value)} placeholder={COUNTRIES[countryCode].phoneExample}/><Button type="button" className="shrink-0 bg-emerald-600 hover:bg-emerald-700" onClick={sendWhatsApp}><MessageCircle/><span className="hidden sm:inline">Enviar por WhatsApp</span><span className="sm:hidden">Enviar</span></Button></div><p className="mt-1 text-xs text-muted-foreground">No es necesario guardar al cliente como contacto.</p></div>}<DialogFooter className="flex-col gap-2 sm:flex-row"><Button type="button" variant="outline" onClick={()=>{const frame=document.getElementById(`ticket-${movementId}`) as HTMLIFrameElement|null;frame?.contentWindow?.print()}}><Printer/>Imprimir</Button><Button asChild type="button" variant="outline"><a href={`${url}?download=1`}><Download/>Descargar PDF</a></Button><Button type="button" onClick={()=>onOpenChange(false)}>Cerrar</Button></DialogFooter></div></DialogContent></Dialog>
 }
 
 function MovementRow({ movement, graceMinutes }: { movement: OpenMovement; graceMinutes: number }) {
@@ -170,6 +173,7 @@ export function ParqueaderoClient({
   const [clientDialogOpen,setClientDialogOpen]=useState(false);
   const [ticketId,setTicketId]=useState<string|null>(null);
   const [ticketMessage,setTicketMessage]=useState("");
+  const [ticketPhone,setTicketPhone]=useState("");
   const [parkedSearch,setParkedSearch]=useState("");
   const filteredOpenMovements=useMemo(()=>{const query=parkedSearch.replace(/[^a-zA-Z0-9]/g,"").toUpperCase();return query?openMovements.filter(m=>m.plate.replace(/[^a-zA-Z0-9]/g,"").toUpperCase().includes(query)):openMovements},[openMovements,parkedSearch]);
   const [parkingRateId, setParkingRateId] = useState("");
@@ -225,6 +229,8 @@ export function ParqueaderoClient({
     toast.success("Entrada registrada");
     setTicketId(result.movementId);
     setTicketMessage(message);
+    const savedPhone=(clients.find(client=>client.id===clientId)?.phone??"").replace(/\D/g,"");
+    setTicketPhone(savedPhone.replace(new RegExp(`^${COUNTRIES[countryCode].callingCode}`),""));
 
     if (printerIp) {
       const rateName = rate?.name ?? "";
@@ -320,7 +326,7 @@ export function ParqueaderoClient({
           </div>
         </CardContent>
       </Card>}
-      <TicketDialog movementId={ticketId} open={Boolean(ticketId)} whatsappMessage={ticketMessage} onOpenChange={open=>{if(!open){setTicketId(null);setTicketMessage("")}}}/>
+      <TicketDialog key={ticketId??"empty"} movementId={ticketId} open={Boolean(ticketId)} whatsappMessage={ticketMessage} defaultPhone={ticketPhone} countryCode={countryCode} onOpenChange={open=>{if(!open){setTicketId(null);setTicketMessage("");setTicketPhone("")}}}/>
 
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-end sm:justify-between">
